@@ -72,6 +72,9 @@ export class Pkcs11Signer implements Signer {
     if (!options.keyLabel) {
       throw new SignerError('Pkcs11Signer requires a keyLabel');
     }
+    if (!options.pin) {
+      throw new SignerError('Pkcs11Signer requires a pin');
+    }
     if (typeof options.slotId !== 'number' || options.slotId < 0) {
       throw new SignerError('Pkcs11Signer requires a valid slotId');
     }

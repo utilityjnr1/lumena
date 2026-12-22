@@ -97,6 +97,9 @@ export class AwsKmsSigner implements Signer {
     const derPublicKey = await client.send(
       new GetPublicKeyCommand({ KeyId: this.keyId })
     );
+    if (!derPublicKey.PublicKey) {
+      throw new Error("AwsKmsSigner: KMS returned no public key");
+    }
     const rawPubkeyBytes = extractEd25519PublicKey(derPublicKey.PublicKey as Uint8Array);
     this.cachedPublicKey = StrKey.encodeEd25519PublicKey(rawPubkeyBytes);
   }
@@ -118,6 +121,9 @@ export class AwsKmsSigner implements Signer {
         SigningAlgorithm: "ECDSA_SHA_256",
       })
     );
+    if (!response.Signature) {
+      throw new Error("AwsKmsSigner: KMS returned no signature");
+    }
     const derSignature = response.Signature as Buffer;
     const signatureBytes = new Uint8Array(
       derSignature.buffer,
