@@ -99,3 +99,79 @@ fn initialize_with_admin_auth_succeeds() {
     assert_eq!(client.admin(), admin);
     assert_eq!(client.threshold(), 1u32);
 }
+
+#[test]
+#[should_panic]
+fn verify_rejects_when_participants_are_below_threshold() {
+    let (env, client, admin) = setup();
+    client.initialize(&admin, &2u32, &0u32);
+    register_two_cosigners(&env, &client, &admin);
+    let message = soroban_sdk::Bytes::from_slice(&env, b"payload");
+    let signature = BytesN::from_array(&env, &[0u8; 64]);
+
+    client.verify(
+        &message,
+        &signature,
+        &soroban_sdk::Bytes::from_slice(&env, &[0b00000001]),
+    );
+}
+
+#[test]
+#[should_panic]
+fn duplicate_cosigner_is_rejected() {
+    let (env, client, admin) = setup();
+    client.initialize(&admin, &1u32, &0u32);
+    let pubkey = BytesN::from_array(&env, &[1u8; 32]);
+    client.register_cosigner(&admin, &pubkey);
+    client.register_cosigner(&admin, &pubkey);
+}
+
+#[test]
+#[should_panic]
+fn verify_rejects_unknown_cosigner_bitmap_bit() {
+    let (env, client, admin) = setup();
+    client.initialize(&admin, &1u32, &0u32);
+    client.register_cosigner(&admin, &BytesN::from_array(&env, &[1u8; 32]));
+    let message = soroban_sdk::Bytes::from_slice(&env, b"payload");
+    let signature = BytesN::from_array(&env, &[0u8; 64]);
+
+    client.verify(
+        &message,
+        &signature,
+        &soroban_sdk::Bytes::from_slice(&env, &[0b00000010]),
+    );
+}
+
+#[test]
+#[should_panic]
+fn verify_rejects_malformed_short_bitmap() {
+    let (env, client, admin) = setup();
+    client.initialize(&admin, &1u32, &0u32);
+    register_two_cosigners(&env, &client, &admin);
+    let message = soroban_sdk::Bytes::from_slice(&env, b"payload");
+    let signature = BytesN::from_array(&env, &[0u8; 64]);
+
+    client.verify(
+        &message,
+        &signature,
+        &soroban_sdk::Bytes::new(&env),
+    );
+}
+
+#[test]
+#[should_panic]
+fn verify_rejects_high_s_signature() {
+    let (env, client, admin) = setup();
+    client.initialize(&admin, &1u32, &0u32);
+    client.register_cosigner(&admin, &BytesN::from_array(&env, &[1u8; 32]));
+    let message = soroban_sdk::Bytes::from_slice(&env, b"payload");
+    let mut signature_bytes = [0u8; 64];
+    signature_bytes[32..64].fill(0xff);
+    let signature = BytesN::from_array(&env, &signature_bytes);
+
+    client.verify(
+        &message,
+        &signature,
+        &soroban_sdk::Bytes::from_slice(&env, &[0b00000001]),
+    );
+}

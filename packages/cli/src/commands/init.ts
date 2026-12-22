@@ -240,4 +240,6 @@ export function registerInitCommand(program: Command): Command {
     });
 }
 
+export const createInitCommand = registerInitCommand;
+
 export default registerInitCommand;
